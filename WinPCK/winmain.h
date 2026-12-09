@@ -4,6 +4,7 @@
 #include "miscdlg.h"
 #include "tLogDlg.h"
 #include <Shobjidl.h>
+#include "ModernUi.h"
 
 class TInstDlg : public TDlg
 {
@@ -15,6 +16,9 @@ public:
 	virtual ~TInstDlg();
 
 	virtual BOOL	EvCreate(LPARAM lParam);
+	virtual BOOL PreProcMsg(MSG* msg);
+	virtual BOOL EvGetMinMaxInfo(MINMAXINFO* info);
+	virtual BOOL EventCtlColor(UINT message, HDC dc, HWND control, HBRUSH* result);
 	virtual BOOL	EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl);
 	virtual BOOL	EvClose();
 	virtual BOOL	EvTimer(WPARAM timerID, TIMERPROC proc);
@@ -36,6 +40,7 @@ public:
 
 //user variables
 private:
+	ModernUi m_ui;
 
 	TCHAR	m_MyFileName[MAX_PATH];
 	TCHAR	m_Filename[MAX_PATH], m_CurrentPath[MAX_PATH];

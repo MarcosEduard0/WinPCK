@@ -30,6 +30,7 @@ void TInstDlg::SetStatusBarText(int	iPart, LPCWSTR	lpszText)
 void TInstDlg::SetStatusBarTitle(LPCWSTR lpszText)
 {
 	SetStatusBarText(0, lpszText);
+	m_ui.SetArchiveTitle(lpszText);
 }
 
 void TInstDlg::SetStatusBarFileSize(uint64_t size)

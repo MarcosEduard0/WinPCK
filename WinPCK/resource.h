@@ -3,6 +3,7 @@
 // Used by WinPCK.rc
 //
 #define IDD_MAIN                        1
+#define IDR_PCK_ILLUSTRATION            205
 #define IDI_ICON_APP                    134
 #define IDI_ICON_FILE                   135
 #define IDI_ICON_DIR                    136
@@ -131,6 +132,16 @@
 #define IDC_CHECK_GFX2                  1045
 #define IDC_CHECK_ECM                   1045
 #define IDC_RICHEDIT21                  1045
+#define IDC_UI_BRAND 1100
+#define IDC_UI_SUBTITLE 1101
+#define IDC_UI_FILETITLE 1102
+#define IDC_UI_SEARCH 1103
+#define IDC_UI_EMPTY 1104
+#define IDC_UI_OPEN 1105
+#define ID_UI_SEARCH_FOCUS 40100
+#define ID_UI_SEARCH_RUN 40101
+#define ID_UI_REFRESH 40102
+
 #define ID_MENU_COMPRESS_OPT            40000
 #define ID_MENU_OPEN                    40001
 #define ID_MENU_CLOSE                   40002
@@ -188,9 +199,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        205
-#define _APS_NEXT_COMMAND_VALUE         40054
-#define _APS_NEXT_CONTROL_VALUE         1046
+#define _APS_NEXT_RESOURCE_VALUE        206
+#define _APS_NEXT_COMMAND_VALUE         40103
+#define _APS_NEXT_CONTROL_VALUE         1106
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

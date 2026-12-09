@@ -17,12 +17,14 @@
 
 #if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_NEU)
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
-#pragma code_page(1251)
+#pragma code_page(65001)
 
 /////////////////////////////////////////////////////////////////////////////
 //
 // Version
 //
+
+IDR_PCK_ILLUSTRATION RCDATA "icons\\chinaz1.png"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION 1,33,1,0
@@ -66,7 +68,7 @@ END
 
 #if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
-#pragma code_page(1252)
+#pragma code_page(65001)
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -74,7 +76,7 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 //
 
 IDD_MAIN DIALOGEX 0, 0, 617, 367
-STYLE DS_SETFONT | DS_3DLOOK | DS_FIXEDSYS | DS_CENTER | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+STYLE DS_SETFONT | DS_3DLOOK | DS_FIXEDSYS | DS_CENTER | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN
 EXSTYLE WS_EX_ACCEPTFILES | WS_EX_APPWINDOW
 MENU IDR_MENU_MAIN
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -359,58 +361,56 @@ IDI_ICON_LOGD           ICON                    "icons\\logdebug.ico"
 
 IDR_MENU_MAIN MENU
 BEGIN
-    POPUP "File"
+    POPUP "Arquivo"
     BEGIN
-        MENUITEM "Open",                        ID_MENU_OPEN
-        MENUITEM "New",                         ID_MENU_NEW
-        MENUITEM "Close",                       ID_MENU_CLOSE
+        MENUITEM "Abrir...\tCtrl+O",                        ID_MENU_OPEN
+        MENUITEM "Novo...\tCtrl+N",                         ID_MENU_NEW
+        MENUITEM "Fechar\tCtrl+W",                       ID_MENU_CLOSE
         MENUITEM SEPARATOR
-        MENUITEM "Exit",                        ID_MENU_EXIT
+        MENUITEM "Sair",                        ID_MENU_EXIT
     END
-    POPUP "Decompress"
+    POPUP "Descompactar"
     BEGIN
-        MENUITEM "Extract selected",            ID_MENU_UNPACK_SELECTED
-        MENUITEM "Extract all",                 ID_MENU_UNPACK_ALL
+        MENUITEM "Extrair selecionado",            ID_MENU_UNPACK_SELECTED
+        MENUITEM "Extrair tudo",                 ID_MENU_UNPACK_ALL
     END
-    POPUP "Operation"
+    POPUP "Operações"
     BEGIN
-        MENUITEM "Add files",                   ID_MENU_ADD
-        MENUITEM "Game streamlined",            ID_MENU_SIMPLIFY
-        MENUITEM "Organize and rebuild",        ID_MENU_REBUILD
+        MENUITEM "Adicionar arquivos",                   ID_MENU_ADD
+        MENUITEM "Otimizar arquivos do jogo",            ID_MENU_SIMPLIFY
+        MENUITEM "Organizar e reconstruir",        ID_MENU_REBUILD
         MENUITEM SEPARATOR
-        MENUITEM "Additional Information",      ID_MENU_INFO
-        MENUITEM "Find",                        ID_MENU_SEARCH
+        MENUITEM "Informações",      ID_MENU_INFO
+        MENUITEM "Localizar...\tCtrl+F",                        ID_MENU_SEARCH
         MENUITEM SEPARATOR
-        MENUITEM "Compression options",         ID_MENU_COMPRESS_OPT
+        MENUITEM "Opções de compressão",         ID_MENU_COMPRESS_OPT
     END
-    POPUP "Others"
+    POPUP "Ferramentas"
     BEGIN
-        MENUITEM "Log",                         ID_MENU_LOG
+        MENUITEM "Registro de operações",                         ID_MENU_LOG
         MENUITEM SEPARATOR
-        MENUITEM "Install",                     ID_MENU_SETUP
-        MENUITEM "Uninstall",                   ID_MENU_UNSETUP
+        MENUITEM "Associar extensões de arquivo",                     ID_MENU_SETUP
+        MENUITEM "Remover associações",                   ID_MENU_UNSETUP
         MENUITEM SEPARATOR
-        MENUITEM "Settings",                    ID_OTHERS_SETTINGS
-        MENUITEM "About",                       ID_MENU_ABOUT
+        MENUITEM "Configurações",                    ID_OTHERS_SETTINGS
+        MENUITEM "Sobre",                       ID_MENU_ABOUT
     END
-    MENUITEM "Please make a backup before any writing operation! ! !", ID_40048
-    MENUITEM "v1.33.1.0",                   ID_V1
 END
 
 IDR_MENU_RCLICK MENU
 BEGIN
-    POPUP "Right-click"
+    POPUP "Arquivo"
     BEGIN
-        MENUITEM "Check",                       ID_MENU_VIEW
+        MENUITEM "Visualizar",                       ID_MENU_VIEW
         MENUITEM SEPARATOR
-        MENUITEM "Extract selected",            ID_MENU_UNPACK_SELECTED
-        MENUITEM "Rename",                      ID_MENU_RENAME
-        MENUITEM "Remove",                      ID_MENU_DELETE
+        MENUITEM "Extrair selecionado",            ID_MENU_UNPACK_SELECTED
+        MENUITEM "Renomear",                      ID_MENU_RENAME
+        MENUITEM "Excluir",                      ID_MENU_DELETE
         MENUITEM SEPARATOR
-        MENUITEM "Select All",                  ID_MENU_SELECTALL
-        MENUITEM "Reverse Selection",           ID_MENU_SELECTORP
+        MENUITEM "Selecionar tudo",                  ID_MENU_SELECTALL
+        MENUITEM "Inverter seleção",           ID_MENU_SELECTORP
         MENUITEM SEPARATOR
-        MENUITEM "Properties",                  ID_MENU_ATTR
+        MENUITEM "Propriedades",                  ID_MENU_ATTR
     END
 END
 
@@ -443,6 +443,7 @@ IDC_CURSOR_DROP         CURSOR                  "icons\\DROP.cur"
 
 IDR_ACCELERATOR1 ACCELERATORS
 BEGIN
+    "F",            ID_UI_SEARCH_FOCUS,     VIRTKEY, CONTROL, NOINVERT
     "I",            ID_ADD_FILE_TO_PCK,     VIRTKEY, CONTROL, NOINVERT
     "W",            ID_CLOSE_PCK,           VIRTKEY, CONTROL, NOINVERT
     "N",            ID_CREATE_NEWPCK,       VIRTKEY, CONTROL, NOINVERT
@@ -572,10 +573,10 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_STRING_OPENFILESIZE "Size:%llu"
-    IDS_STRING_OPENFILECOUNT "Quantity:%u"
-    IDS_STRING_SEARCHING    "Searching for ""%s"", please wait..."
-    IDS_STRING_SEARCHOK     "Found ""%s"" in %u places"
+    IDS_STRING_OPENFILESIZE "Tamanho: %llu B"
+    IDS_STRING_OPENFILECOUNT "Itens: %u"
+    IDS_STRING_SEARCHING    "Buscando por ""%s""..."
+    IDS_STRING_SEARCHOK     "Busca por ""%s"": %u arquivo(s)"
     IDS_STRING_TIMEROK      "Completed: %u/%u 100.0%%"
     IDS_STRING_TIMERING     "Progress: %u/%u %.1f%% Cache: %s/%s %.1f%%"
     IDS_STRING_LISTHEAD1    "Filename"

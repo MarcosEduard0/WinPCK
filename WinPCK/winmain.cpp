@@ -70,9 +70,9 @@ BOOL TInstDlg::EvCreate(LPARAM lParam)
 	//GetWindowRect(&rect);
 	//int		xsize = rect.right - rect.left, ysize = rect.bottom - rect.top;
 
-	int		xsize = 1100, ysize = 800;
+	int		xsize = min(cx, 1320), ysize = min(cy, 860);
 
-	::SetClassLong(hWnd, GCL_HICON,
+	::SetClassLongPtr(hWnd, GCLP_HICON,
 		(LONG_PTR)::LoadIcon(TApp::GetInstance(), (LPCTSTR)IDI_ICON_APP));
 	//MoveWindow((cx - xsize) / 2, (cy - ysize) / 2, xsize, ysize, TRUE);
 
@@ -86,6 +86,9 @@ BOOL TInstDlg::EvCreate(LPARAM lParam)
 	initCommctrls();
 	//Initialize toolbar
 	initToolbar();
+	m_ui.Initialize(hWnd);
+	SetStatusBarInfo(L"Pronto");
+	SetTimer(ModernUi::RefreshTimer, 200, NULL);
 	//Initialize log window
 	InitLogWindow();
 	//Initialize browsing path
@@ -126,6 +129,7 @@ BOOL TInstDlg::EvClose()
 
 	OleUninitialize();
 
+	KillTimer(ModernUi::RefreshTimer);
 	ListView_Uninit();
 
 	//delete logdlg;
@@ -138,6 +142,9 @@ BOOL TInstDlg::EvClose()
 BOOL TInstDlg::EvTimer(WPARAM timerID, TIMERPROC proc)
 {
 	switch(timerID) {
+	case ModernUi::RefreshTimer:
+		m_ui.Update(pck_IsValidPck() != FALSE, pck_isThreadWorking() != FALSE);
+		break;
 	case WM_TIMER_PROGRESS_100:
 		RefreshProgress();
 		break;
@@ -151,6 +158,30 @@ BOOL TInstDlg::EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl)
 {
 
 	switch(wID) {
+    case IDC_UI_OPEN:
+        if (!pck_isThreadWorking()) OpenPckFile();
+        break;
+    case ID_UI_SEARCH_FOCUS:
+        if (::IsWindowEnabled(m_ui.Search())) {
+            ::SetFocus(m_ui.Search());
+            ::SendMessageW(m_ui.Search(), EM_SETSEL, 0, -1);
+        }
+        break;
+    case ID_UI_REFRESH:
+        m_ui.Refresh(pck_IsValidPck() != FALSE, pck_isThreadWorking() != FALSE);
+        break;
+    case ID_UI_SEARCH_RUN:
+        if (pck_IsValidPck() && !pck_isThreadWorking()) {
+            ::GetWindowTextW(m_ui.Search(), m_szStrToSearch, 256);
+            if (*m_szStrToSearch) SearchPckFiles();
+            else {
+                ShowPckFiles(pck_getRootNode());
+                SetStatusBarInfo(L"Pronto");
+            }
+        } else if (!pck_IsValidPck()) {
+            SetStatusBarInfo(L"Abra um arquivo para buscar.");
+        }
+        break;
 	case IDOK:
 		return	TRUE;
 	case IDCANCEL:
@@ -173,7 +204,7 @@ BOOL TInstDlg::EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl)
 		MenuInfo();
 		break;
 	case ID_MENU_SEARCH:
-		MenuSearch();
+		SendMessage(WM_COMMAND, ID_UI_SEARCH_FOCUS, 0);
 		break;
 	case ID_CREATE_NEWPCK:
 	case ID_MENU_NEW:
@@ -241,6 +272,8 @@ BOOL TInstDlg::EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl)
 
 BOOL TInstDlg::EvNotify(UINT ctlID, NMHDR *pNmHdr)
 {
+	if (ctlID == IDC_TOOLBAR && pNmHdr->code == NM_CUSTOMDRAW)
+		return (BOOL)m_ui.DrawToolbar((NMCUSTOMDRAW*)pNmHdr);
 	switch(ctlID) {
 	case IDC_LIST:
 		EvNotifyListView(pNmHdr);
@@ -294,22 +327,7 @@ BOOL TInstDlg::EvMouseMove(UINT fwKeys, POINTS pos)
 
 BOOL TInstDlg::EvSize(UINT fwSizeType, WORD nWidth, WORD nHeight)
 {
-	HWND	hList = GetDlgItem(IDC_LIST);
-	HWND	hPrgs = GetDlgItem(IDC_PROGRESS);
-	HWND	hToolbar = GetDlgItem(IDC_TOOLBAR);
-
-	RECT rectToolbar;
-
-	GetClientRect(hToolbar, &rectToolbar);
-
-	::SetWindowPos(hToolbar, NULL, 0, 0, nWidth, rectToolbar.bottom, SWP_NOMOVE | SWP_NOZORDER | SWP_NOREDRAW);
-	::SetWindowPos(GetDlgItem(IDC_STATUS), NULL, 0, nHeight - 22, nWidth, 22, SWP_NOZORDER);
-
-	::SetWindowPos(hPrgs, NULL, 0, nHeight - 36, nWidth, 13, SWP_NOZORDER);
-
-	::SetWindowPos(hList, NULL, 0, rectToolbar.bottom + 6, nWidth, nHeight - (36 + rectToolbar.bottom + 6), SWP_NOZORDER);
-	ListView_SetColumnWidth(hList, 0, nWidth - 257);
-
+	m_ui.Layout(nWidth, nHeight);
 	return TRUE;
 }
 
@@ -394,6 +412,7 @@ BOOL TInstDlg::EvMeasureItem(UINT ctlID, MEASUREITEMSTRUCT *lpMis)
 
 BOOL TInstDlg::EvDrawItem(UINT ctlID, DRAWITEMSTRUCT *lpDis)
 {
+	if (m_ui.DrawButton(lpDis)) return TRUE;
 	switch(ctlID) {
 	case IDC_LIST:
 
@@ -459,4 +478,41 @@ END_DROP:
 	DragFinish(hDrop);
 	DragAcceptFiles(hWnd, TRUE);
 	return	TRUE;
+}
+
+// Handle the search edit before the existing Enter accelerator for the file list.
+BOOL TInstDlg::PreProcMsg(MSG* msg)
+{
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_RETURN &&
+        ::GetDlgCtrlID(msg->hwnd) == IDC_UI_OPEN) {
+        SendMessage(WM_COMMAND, IDC_UI_OPEN, 0);
+        return TRUE;
+    }
+    if (msg->message == WM_KEYDOWN && msg->hwnd == m_ui.Search()) {
+        if (msg->wParam == VK_RETURN || msg->wParam == VK_ESCAPE) {
+            if (msg->wParam == VK_ESCAPE) ::SetWindowTextW(m_ui.Search(), L"");
+            SendMessage(WM_COMMAND, ID_UI_SEARCH_RUN, 0);
+            return TRUE;
+        }
+    }
+    return TDlg::PreProcMsg(msg);
+}
+
+BOOL TInstDlg::EvGetMinMaxInfo(MINMAXINFO* info)
+{
+    info->ptMinTrackSize.x = m_ui.Scale(900);
+    info->ptMinTrackSize.y = m_ui.Scale(680);
+    return TRUE;
+}
+
+BOOL TInstDlg::EventCtlColor(UINT message, HDC dc, HWND control, HBRUSH* result)
+{
+    if (message == WM_CTLCOLORDLG || message == WM_CTLCOLORSTATIC) {
+        ::SetBkColor(dc, RGB(247, 250, 254));
+        ::SetTextColor(dc, RGB(30, 45, 66));
+        ::SetDCBrushColor(dc, RGB(247, 250, 254));
+        *result = (HBRUSH)::GetStockObject(DC_BRUSH);
+        return TRUE;
+    }
+    return TDlg::EventCtlColor(message, dc, control, result);
 }

@@ -321,6 +321,8 @@ void TInstDlg::EnbaleButtons(int ctlExceptID, BOOL bEnbale)
 		pctlIDs++;
 	}
 
+	// Restore localized captions even when a task finishes between UI timer ticks.
+	PostMessage(WM_COMMAND, ID_UI_REFRESH, 0);
 	return;
 }
 

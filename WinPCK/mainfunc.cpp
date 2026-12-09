@@ -43,7 +43,13 @@ BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 		iListTopView = ListView_GetTopIndex(GetDlgItem(IDC_LIST));
 	}
 
-	if(0 != *lpszFileToOpen || OpenSingleFile(hWnd, m_Filename, TEXT_FILE_FILTER)) {
+	const BOOL fileSelected = 0 != *lpszFileToOpen || OpenSingleFile(hWnd, m_Filename, TEXT_FILE_FILTER);
+	if (!fileSelected) {
+		SetStatusBarInfo(L"Pronto");
+		return FALSE;
+	}
+
+	if (fileSelected) {
 		timer.start();
 
 		//Convert file name format 
@@ -135,8 +141,8 @@ VOID TInstDlg::SearchPckFiles()
 	HWND	hList = GetDlgItem(IDC_LIST);
 
 	//Show search text
-	wchar_t	szPrintf[64];
-	swprintf_s(szPrintf, 64, GetLoadStrW(IDS_STRING_SEARCHING), m_szStrToSearch);
+	wchar_t	szPrintf[512];
+	swprintf_s(szPrintf, 512, GetLoadStrW(IDS_STRING_SEARCHING), m_szStrToSearch);
 	SendDlgItemMessageW(IDC_STATUS, SB_SETTEXTW, 4, (LPARAM)szPrintf);
 
 	ListView_DeleteAllItems(hList);
@@ -150,7 +156,7 @@ VOID TInstDlg::SearchPckFiles()
 
 	::SendMessage(hList, WM_SETREDRAW, TRUE, 0);
 
-	swprintf_s(szPrintf, 64, GetLoadStrW(IDS_STRING_SEARCHOK), m_szStrToSearch, dwFoundCount);
+	swprintf_s(szPrintf, 512, GetLoadStrW(IDS_STRING_SEARCHOK), m_szStrToSearch, dwFoundCount > 0 ? dwFoundCount - 1 : 0);
 	SendDlgItemMessageW(IDC_STATUS, SB_SETTEXTW, 4, (LPARAM)szPrintf);
 
 }
