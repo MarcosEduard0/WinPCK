@@ -33,6 +33,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="browser.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ModernUi.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -170,6 +173,12 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="resource.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="UiTheme.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="BrowserText.h">
       <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="ModernUi.h">

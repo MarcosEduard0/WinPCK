@@ -64,6 +64,7 @@ Release/dlltester_*.exe
 *.exe
 /WinPCK/pck.ini
 pck.ini
+WinPCK.ui.ini
 /Release/pck.ini
 /Release_static/pck.ini
 /Debug/pck.ini

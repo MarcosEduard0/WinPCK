@@ -5,6 +5,7 @@
 #include "tLogDlg.h"
 #include <Shobjidl.h>
 #include "ModernUi.h"
+#include <set>
 
 class TInstDlg : public TDlg
 {
@@ -17,8 +18,10 @@ public:
 
 	virtual BOOL	EvCreate(LPARAM lParam);
 	virtual BOOL PreProcMsg(MSG* msg);
+    virtual BOOL EventUser(UINT message, WPARAM wp, LPARAM lp);
 	virtual BOOL EvGetMinMaxInfo(MINMAXINFO* info);
 	virtual BOOL EventCtlColor(UINT message, HDC dc, HWND control, HBRUSH* result);
+    virtual BOOL EvPaint();
 	virtual BOOL	EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl);
 	virtual BOOL	EvClose();
 	virtual BOOL	EvTimer(WPARAM timerID, TIMERPROC proc);
@@ -41,6 +44,22 @@ public:
 //user variables
 private:
 	ModernUi m_ui;
+    static constexpr UINT UiOpenMessage = WM_USER + 50;
+    struct UiOpenRequest { std::wstring filename; BOOL reopen; BOOL result; };
+    std::vector<std::wstring> m_navigationHistory;
+    int m_navigationIndex = -1;
+    bool m_replayingHistory = false, m_syncTree = false, m_updatingBrowser = false;
+    HTREEITEM m_browserRoot = nullptr;
+    std::set<HTREEITEM> m_loadedTreeItems;
+    void ResetBrowser();
+    void InitializeBrowser();
+    void FillTreeItem(HTREEITEM item);
+    void BrowserLocationChanged(const PCK_UNIFIED_FILE_ENTRY* node);
+    void BrowserSelectionChanged();
+    void NavigatePath(const std::wstring& path);
+    void NavigateHistory(int direction);
+    void NavigateUp();
+    BOOL BrowserTreeNotify(NMHDR* notification);
 
 	TCHAR	m_MyFileName[MAX_PATH];
 	TCHAR	m_Filename[MAX_PATH], m_CurrentPath[MAX_PATH];
@@ -160,6 +179,7 @@ private:
 
 public:
 	void InsertList(CONST HWND hWndList, CONST INT iIndex, CONST UINT uiMask, CONST INT iImage, CONST LPVOID lParam, CONST INT nColCount, ...);
+    void AddBrowserRow(int index, const wchar_t* name, int entryType, uint64_t size, uint64_t compressed, void* entry);
 private:
 	BOOL InitListView(CONST HWND hWndListView, const LPTSTR *lpszText, const int *icx, const int *ifmt);
 
@@ -170,6 +190,7 @@ private:
 	void ListView_Uninit();
 
 	void ProcessColumnClick(CONST HWND hWndList, CONST NMLISTVIEW * pnmlistview, DWORD& dwSortStatus);
+    void ApplyBrowserSort();
 
 
 #pragma region MenuButtonFuncs.cpp

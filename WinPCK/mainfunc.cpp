@@ -24,12 +24,17 @@
 
 BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 {
+    if (GetCurrentThreadId() != GetWindowThreadProcessId(hWnd, nullptr)) {
+        UiOpenRequest request = { lpszFileToOpen, isReOpen, FALSE };
+        ::SendMessageW(hWnd, UiOpenMessage, 0, reinterpret_cast<LPARAM>(&request));
+        return request.result;
+    }
+
 
 	CStopWatch	timer;
 	wchar_t	szString[64];
 	int		iListTopView;
 
-	m_currentNodeOnShow = NULL;
 
 	if(0 != *lpszFileToOpen && lpszFileToOpen != m_Filename) {
 		wcscpy_s(m_Filename, MAX_PATH, lpszFileToOpen);
@@ -50,6 +55,7 @@ BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 	}
 
 	if (fileSelected) {
+		ResetBrowser();
 		timer.start();
 
 		//Convert file name format 
@@ -57,10 +63,10 @@ BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 			timer.stop();
 			swprintf_s(szString, 64, GetLoadStrW(IDS_STRING_OPENOK), timer.getElapsedTime());
 			//SetStatusBarText(4, szString);
-			SetStatusBarInfo(szString);
+			SetStatusBarInfo(L"Arquivo lido com sucesso");
 
 			//SetStatusBarText(0, _tcsrchr(m_Filename, TEXT('\\')) + 1);
-			SetStatusBarTitle(wcsrchr(m_Filename, L'\\') + 1);
+			SetStatusBarTitle(wcsrchr(m_Filename, L'\\') ? wcsrchr(m_Filename, L'\\') + 1 : m_Filename);
 			//SetStatusBarText(3, TEXT(""));
 			ClearStatusBarProgress();
 
@@ -71,6 +77,7 @@ BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 			//_stprintf_s(szString, 64, GetLoadStr(IDS_STRING_OPENFILECOUNT), pck_filecount());
 			//SetStatusBarText(2, szString);
 			SetStatusBarFileCount(pck_filecount());
+			InitializeBrowser();
 
 			if(isReOpen) {
 				ShowPckFiles(pck_getFileEntryByPath(m_FolderBrowsed));
@@ -84,6 +91,7 @@ BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 			//SetStatusBarText(4, GetLoadStr(IDS_STRING_PROCESS_ERROR));
 			SetStatusBarInfo(GetLoadStrW(IDS_STRING_PROCESS_ERROR));
 			pck_close();
+			m_ui.Refresh(false, false);
 			return FALSE;
 		}
 
@@ -94,57 +102,24 @@ BOOL TInstDlg::OpenPckFile(const wchar_t *lpszFileToOpen, BOOL isReOpen)
 
 }
 
-void ShowFilelistCallback(void* _in_param, int sn, const wchar_t *lpszFilename, int entry_type, unsigned __int64 qwFileSize, unsigned __int64 qwFileSizeCompressed, void* fileEntry)
+void ShowFilelistCallback(void* tag, int index, const wchar_t* name, int type, uint64_t size, uint64_t compressed, void* entry)
 {
-	TInstDlg * const pThis = (TInstDlg*)_in_param;
-
-	const HWND	hList = pThis->GetDlgItem(IDC_LIST);
-
-	if (PCK_ENTRY_TYPE_DOTDOT != (PCK_ENTRY_TYPE_DOTDOT & entry_type)) {
-		wchar_t	szClearTextSize[CHAR_NUM_LEN], szCipherTextSize[CHAR_NUM_LEN];
-		wchar_t	szCompressionRatio[CHAR_NUM_LEN];
-
-		if (0 == qwFileSize)
-			wcscpy(szCompressionRatio, L"-");
-		else
-			swprintf_s(szCompressionRatio, CHAR_NUM_LEN, L"%.1f%%", qwFileSizeCompressed / (float)qwFileSize * 100.0);
-
-		pThis->InsertList(hList, sn,
-			LVIF_PARAM | LVIF_IMAGE, (PCK_ENTRY_TYPE_FOLDER == (PCK_ENTRY_TYPE_FOLDER & entry_type)) ? IMGLIST_FOLDER : IMGLIST_FILE,
-			fileEntry, 4,
-			lpszFilename,
-			StrFormatByteSizeW(qwFileSize, szClearTextSize, CHAR_NUM_LEN),
-			StrFormatByteSizeW(qwFileSizeCompressed, szCipherTextSize, CHAR_NUM_LEN),
-			szCompressionRatio);
-
-	}
-	else {
-		//PCK_ENTRY_TYPE_DOTDOT can only be a folder
-		pThis->InsertList(hList, sn,
-			LVIF_PARAM | LVIF_IMAGE, IMGLIST_FOLDER,
-			fileEntry, 1,
-			lpszFilename
-		);
-	}
-#ifdef _DEBUG
-	wchar_t szPrintLine[1024];
-	swprintf(szPrintLine, L"%s\t%s\t%llu\t%llu\r\n", lpszFilename, (PCK_ENTRY_TYPE_FOLDER == (PCK_ENTRY_TYPE_FOLDER & entry_type)) ? L"Folder" : L"File", qwFileSize, qwFileSizeCompressed);
-	OutputDebugStringW(szPrintLine);
-#endif
-
+    static_cast<TInstDlg*>(tag)->AddBrowserRow(index, name, type, size, compressed, entry);
 }
 
 VOID TInstDlg::SearchPckFiles()
 {
-	if(0 == pck_filecount())return;
+	if (!pck_IsValidPck() || pck_isThreadWorking()) return;
 
 	HWND	hList = GetDlgItem(IDC_LIST);
 
 	//Show search text
 	wchar_t	szPrintf[512];
 	swprintf_s(szPrintf, 512, GetLoadStrW(IDS_STRING_SEARCHING), m_szStrToSearch);
-	SendDlgItemMessageW(IDC_STATUS, SB_SETTEXTW, 4, (LPARAM)szPrintf);
+	SetStatusBarInfo(szPrintf);
 
+	m_updatingBrowser = true;
+	m_iListHotItem = -1;
 	ListView_DeleteAllItems(hList);
 
 	//Clear browsing history
@@ -154,10 +129,15 @@ VOID TInstDlg::SearchPckFiles()
 
 	DWORD dwFoundCount = pck_searchByName(m_szStrToSearch, this, ShowFilelistCallback);
 
+	ApplyBrowserSort();
 	::SendMessage(hList, WM_SETREDRAW, TRUE, 0);
+	m_updatingBrowser = false;
+	m_currentNodeOnShow = pck_getRootNode();
+	BrowserLocationChanged(m_currentNodeOnShow);
+	InvalidateRect(hList, nullptr, FALSE);
 
 	swprintf_s(szPrintf, 512, GetLoadStrW(IDS_STRING_SEARCHOK), m_szStrToSearch, dwFoundCount > 0 ? dwFoundCount - 1 : 0);
-	SendDlgItemMessageW(IDC_STATUS, SB_SETTEXTW, 4, (LPARAM)szPrintf);
+	SetStatusBarInfo(szPrintf);
 
 }
 
@@ -172,12 +152,18 @@ VOID TInstDlg::ShowPckFiles(const PCK_UNIFIED_FILE_ENTRY*	lpNodeToShow)
 
 	m_currentNodeOnShow = lpNodeToShow;
 
+	m_updatingBrowser = true;
+	m_iListHotItem = -1;
 	ListView_DeleteAllItems(hList);
 
 	::SendMessage(hList, WM_SETREDRAW, FALSE, 0);
 
 	pck_listByNode(lpNodeToShow, this, ShowFilelistCallback);
 
+	ApplyBrowserSort();
 	::SendMessage(hList, WM_SETREDRAW, TRUE, 0);
+	m_updatingBrowser = false;
+	BrowserLocationChanged(lpNodeToShow);
+	InvalidateRect(hList, nullptr, FALSE);
 
 }

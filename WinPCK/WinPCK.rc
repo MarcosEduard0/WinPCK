@@ -393,7 +393,20 @@ BEGIN
         MENUITEM "Remover associações",                   ID_MENU_UNSETUP
         MENUITEM SEPARATOR
         MENUITEM "Configurações",                    ID_OTHERS_SETTINGS
-        MENUITEM "Sobre",                       ID_MENU_ABOUT
+    END
+    POPUP "Exibir"
+    BEGIN
+        MENUITEM "Tema escuro", ID_UI_DARK_MODE
+        MENUITEM SEPARATOR
+        MENUITEM "Painel de pastas\tCtrl+B", ID_UI_TOGGLE_SIDEBAR
+        MENUITEM "Voltar\tAlt+Esquerda", ID_UI_BACK
+        MENUITEM "Avançar\tAlt+Direita", ID_UI_FORWARD
+        MENUITEM "Subir nível\tAlt+Cima", ID_UI_UP
+    END
+    POPUP "Ajuda"
+    BEGIN
+        MENUITEM "Atalhos de teclado", ID_UI_HELP
+        MENUITEM "Sobre", ID_MENU_ABOUT
     END
 END
 
@@ -443,6 +456,10 @@ IDC_CURSOR_DROP         CURSOR                  "icons\\DROP.cur"
 
 IDR_ACCELERATOR1 ACCELERATORS
 BEGIN
+    "B", ID_UI_TOGGLE_SIDEBAR, VIRTKEY, CONTROL, NOINVERT
+    VK_LEFT, ID_UI_BACK, VIRTKEY, ALT, NOINVERT
+    VK_RIGHT, ID_UI_FORWARD, VIRTKEY, ALT, NOINVERT
+    VK_UP, ID_UI_UP, VIRTKEY, ALT, NOINVERT
     "F",            ID_UI_SEARCH_FOCUS,     VIRTKEY, CONTROL, NOINVERT
     "I",            ID_ADD_FILE_TO_PCK,     VIRTKEY, CONTROL, NOINVERT
     "W",            ID_CLOSE_PCK,           VIRTKEY, CONTROL, NOINVERT

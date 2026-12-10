@@ -348,6 +348,8 @@
     <ClCompile Include="..\tlib\tdlg.cpp" />
     <ClCompile Include="..\tlib\tmisc.cpp" />
     <ClCompile Include="..\tlib\twin.cpp" />
+    <ClCompile Include="..\tests\DarkUiSmoke.cpp" Condition="'$(WinPckUiSmokeTest)'=='true' And '$(Configuration)'=='Debug'" />
+    <ClCompile Include="browser.cpp" />
     <ClCompile Include="ModernUi.cpp">
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -403,6 +405,8 @@
     <ClInclude Include="tLogDlg.h" />
     <ClInclude Include="winmain.h" />
     <ClInclude Include="ModernUi.h" />
+    <ClInclude Include="UiTheme.h" />
+    <ClInclude Include="BrowserText.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="icons\chinaz1.ico" />

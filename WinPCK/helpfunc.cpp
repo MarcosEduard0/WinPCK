@@ -119,8 +119,9 @@ void TInstDlg::PopupRightMenu(const int itemIndex)
 
 	m_iListHotItem = itemIndex;
 
-	HMENU hMenuRClick = GetSubMenu(LoadMenu(TApp::GetInstance(), MAKEINTRESOURCE(IDR_MENU_RCLICK)), 0);
+	HMENU hMenuRClick = m_ui.ContextMenu();
 
+	if (lpFileEntry == nullptr) return;
 	if(PCK_ENTRY_TYPE_INDEX != lpFileEntry->entryType) {
 
 		if(NULL == lpFileEntry || pck_isThreadWorking()) {
@@ -204,12 +205,12 @@ int TInstDlg::MyFeedbackCallback(void* pTag, int32_t eventId, size_t wParam, ssi
 	{
 	case PCK_FILE_OPEN_SUCESS:
 		swprintf_s(szTitle, L"%s - %s", TEXT(THIS_MAIN_CAPTION), (const wchar_t*)lParam);
-		pThis->SetWindowTextW(szTitle);
+		pThis->SetWindowTextW(TEXT(THIS_MAIN_CAPTION) L" - Explorador de arquivos PCK");
 
 		break;
 
 	case PCK_FILE_CLOSE:
-		pThis->SetWindowTextA(THIS_MAIN_CAPTION);
+		pThis->SetWindowTextW(TEXT(THIS_MAIN_CAPTION) L" - Explorador de arquivos PCK");
 
 		break;
 	}

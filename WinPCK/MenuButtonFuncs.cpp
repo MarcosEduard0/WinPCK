@@ -28,8 +28,10 @@ void TInstDlg::MenuClose()
 	if (pck_isThreadWorking())
 		pck_forceBreakThreadWorking();
 
+	ResetBrowser();
 	ListView_DeleteAllItems(GetDlgItem(IDC_LIST));
 	pck_close();
+	m_ui.Refresh(false, false);
 }
 
 void TInstDlg::MenuInfo()

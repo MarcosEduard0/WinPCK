@@ -13,6 +13,7 @@
 #include "winmain.h"
 #include <process.h>
 #include <CommCtrl.h>
+#include <shlwapi.h>
 
 #define DEBUG_THIS 0
 #if !DEBUG_THIS
@@ -50,7 +51,7 @@ HBRUSH				hBrushs[HB_COUNT];
 int					fmtTextAlign[MAX_COLUMN_COUNT];
 #endif
 
-DWORD dwSortStatus = 0;
+DWORD dwSortStatus = SORT_FLAG_ASCENDING;
 
 BOOL TInstDlg::EvNotifyListView(const NMHDR *pNmHdr)
 {
@@ -64,6 +65,7 @@ BOOL TInstDlg::EvNotifyListView(const NMHDR *pNmHdr)
 	case NM_CLICK:
 		if(-1 != iCurrentHotItem) {
 			m_iListHotItem = iCurrentHotItem;
+			BrowserSelectionChanged();
 #ifdef _DEBUG
 			const PCK_UNIFIED_FILE_ENTRY* lpFileEntry = GetFileEntryByItem(iCurrentHotItem);
 			DebugA("nFilelenBytes/nNameSizeAnsi = %d\r\n", pck_getFilelenBytesOfEntry(lpFileEntry));
@@ -157,13 +159,11 @@ BOOL TInstDlg::EvNotifyListView(const NMHDR *pNmHdr)
 void TInstDlg::ListView_Init()
 {
 	//const LPTSTR	lpszID_LIST[] =	{TEXT("file name"), TEXT("Actual size"), TEXT("Compressed size"), TEXT("Compression ratio")/*, TEXT("Unknown 2")*/};
-	const LPTSTR	lpszID_LIST[] = { 
-		GetLoadStr(IDS_STRING_LISTHEAD1), 
-		GetLoadStr(IDS_STRING_LISTHEAD2), 
-		GetLoadStr(IDS_STRING_LISTHEAD3), 
-		GetLoadStr(IDS_STRING_LISTHEAD4) };
-	const int		iID_LIST_cx[] = { 558, 80, 80, 60, -1 };
-	const int		ifmt[] = { LVCFMT_LEFT, LVCFMT_RIGHT, LVCFMT_RIGHT, LVCFMT_RIGHT };
+    const LPTSTR lpszID_LIST[] = { const_cast<LPWSTR>(L"Nome"), const_cast<LPWSTR>(L"Tipo"),
+        const_cast<LPWSTR>(L"Tamanho atual"), const_cast<LPWSTR>(L"Tamanho compactado"),
+        const_cast<LPWSTR>(L"Taxa"), const_cast<LPWSTR>(L"Caminho interno") };
+    const int iID_LIST_cx[] = { 300, 140, 145, 180, 75, 170, -1 };
+    const int ifmt[] = { LVCFMT_LEFT, LVCFMT_LEFT, LVCFMT_RIGHT, LVCFMT_RIGHT, LVCFMT_RIGHT, LVCFMT_LEFT };
 	InitListView(GetDlgItem(IDC_LIST), lpszID_LIST, iID_LIST_cx, ifmt);
 
 #ifdef _USE_CUSTOMDRAW_
@@ -220,55 +220,47 @@ void TInstDlg::ListView_Uninit()
 #endif
 }
 
-int CALLBACK ListViewCompareProc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
+int CALLBACK ListViewCompareProc(LPARAM first, LPARAM second, LPARAM sorting)
 {
-
-	const PCK_UNIFIED_FILE_ENTRY* lpFileEntry1 = (LPPCK_UNIFIED_FILE_ENTRY)lParam1;
-	const PCK_UNIFIED_FILE_ENTRY* lpFileEntry2 = (LPPCK_UNIFIED_FILE_ENTRY)lParam2;
-
-	DWORD dwSortStat = *(DWORD*)lParamSort;
-	int iLastSort = dwSortStat & 0xffff;
-	int iResult;
-
-	//If it is the upper-level directory (".." directory)
-	if (PCK_ENTRY_TYPE_DOTDOT == (PCK_ENTRY_TYPE_DOTDOT & (lpFileEntry1->entryType | lpFileEntry2->entryType)))
-		return 0;
-
-	//If directory and file comparison exist
-	if (PCK_ENTRY_TYPE_FOLDER == (PCK_ENTRY_TYPE_FOLDER & (lpFileEntry1->entryType ^ lpFileEntry2->entryType)))
-		return 0;
-
-	switch (iLastSort) {
-		//file name
-	case 0:
-		iResult = wcsicmp(lpFileEntry1->szName, lpFileEntry2->szName);
-		break;
-	case 1:
-		iResult = pck_getFileSizeInEntry(lpFileEntry1) - pck_getFileSizeInEntry(lpFileEntry2);
-		break;
-	case 2:
-		iResult = pck_getCompressedSizeInEntry(lpFileEntry1) - pck_getCompressedSizeInEntry(lpFileEntry2);
-		break;
-	case 3:
-		float a, b;
-
-		if (0 == pck_getFileSizeInEntry(lpFileEntry1))
-			a = 0.0;
-		else
-			a = (float)pck_getCompressedSizeInEntry(lpFileEntry1) / (float)pck_getFileSizeInEntry(lpFileEntry1);
-		if (0 == pck_getFileSizeInEntry(lpFileEntry2))
-			b = 0.0;
-		else
-			b = (float)pck_getCompressedSizeInEntry(lpFileEntry2) / (float)pck_getFileSizeInEntry(lpFileEntry2);
-
-		iResult = (int)((a > b) ? 1 : -1);
-		break;
-	}
-
-	if(SORT_FLAG_ASCENDING & dwSortStat)
-		return iResult;
-	else
-		return -iResult;
+    const auto a = reinterpret_cast<const PCK_UNIFIED_FILE_ENTRY*>(first);
+    const auto b = reinterpret_cast<const PCK_UNIFIED_FILE_ENTRY*>(second);
+    if (!a || !b) return 0;
+    const bool parentA = (a->entryType & PCK_ENTRY_TYPE_DOTDOT) != 0;
+    const bool parentB = (b->entryType & PCK_ENTRY_TYPE_DOTDOT) != 0;
+    if (parentA || parentB) return parentA == parentB ? 0 : (parentA ? -1 : 1);
+    const bool folderA = (a->entryType & PCK_ENTRY_TYPE_FOLDER) != 0;
+    const bool folderB = (b->entryType & PCK_ENTRY_TYPE_FOLDER) != 0;
+    if (folderA != folderB) return folderA ? -1 : 1;
+    const DWORD state = *reinterpret_cast<DWORD*>(sorting);
+    int result = 0;
+    auto compare = [](uint64_t x, uint64_t y) { return (x > y) - (x < y); };
+    switch (state & 0xffff) {
+    case 0: result = _wcsicmp(a->szName, b->szName); break;
+    case 1: result = _wcsicmp(PathFindExtensionW(a->szName), PathFindExtensionW(b->szName)); break;
+    case 2: result = compare(pck_getFileSizeInEntry(a), pck_getFileSizeInEntry(b)); break;
+    case 3: result = compare(pck_getCompressedSizeInEntry(a), pck_getCompressedSizeInEntry(b)); break;
+    case 4: {
+        const uint64_t sa = pck_getFileSizeInEntry(a), sb = pck_getFileSizeInEntry(b);
+        const double ra = sa ? static_cast<double>(pck_getCompressedSizeInEntry(a)) / sa : 0;
+        const double rb = sb ? static_cast<double>(pck_getCompressedSizeInEntry(b)) / sb : 0;
+        result = (ra > rb) - (ra < rb);
+        break;
+    }
+    case 5: {
+        auto parentPath = [](const PCK_UNIFIED_FILE_ENTRY* entry) {
+            wchar_t path[MAX_PATH_PCK_260] = {};
+            if (entry->entryType == PCK_ENTRY_TYPE_INDEX) wcsncpy_s(path, entry->szName, _TRUNCATE);
+            else pck_getNodeRelativePath(path, entry);
+            std::wstring text = path;
+            while (!text.empty() && (text.back() == L'\\' || text.back() == L'/')) text.pop_back();
+            const size_t slash = text.find_last_of(L"\\/");
+            return slash == std::wstring::npos ? std::wstring() : text.substr(0, slash);
+        };
+        result = _wcsicmp(parentPath(a).c_str(), parentPath(b).c_str());
+        break;
+    }
+    }
+    return state & SORT_FLAG_ASCENDING ? result : -result;
 }
 
 void TInstDlg::ProcessColumnClick(CONST HWND hWndList, CONST NMLISTVIEW * pnmlistview, DWORD& dwSortStatus)
@@ -287,21 +279,23 @@ void TInstDlg::ProcessColumnClick(CONST HWND hWndList, CONST NMLISTVIEW * pnmlis
 		}
 	}
 
-	ListView_SortItems(pnmlistview->hdr.hwndFrom, ListViewCompareProc, (LPARAM)&dwSortStatus);
+    ApplyBrowserSort();
+}
 
-	HWND hwndHeader = ListView_GetHeader(hWndList);
-	HDITEM hditem;
-	memset(&hditem, 0, sizeof(HDITEM));
-	hditem.mask = HDI_FORMAT;
-	hditem.fmt = (dwSortStatus & SORT_FLAG_ASCENDING ? HDF_SORTUP : HDF_SORTDOWN) | HDF_STRING;
-	Header_SetItem(hwndHeader, pnmlistview->iSubItem, &hditem);
-
-	UINT columnCount = Header_GetItemCount(hwndHeader);
-	hditem.fmt = HDF_STRING;
-	for(UINT i = 0;i < columnCount;i++) {
-		if(i == pnmlistview->iSubItem) continue;
-		Header_SetItem(hwndHeader, i, &hditem);
-	}
+void TInstDlg::ApplyBrowserSort()
+{
+    HWND list = GetDlgItem(IDC_LIST);
+    ListView_SortItems(list, ListViewCompareProc, reinterpret_cast<LPARAM>(&dwSortStatus));
+    HWND header = ListView_GetHeader(list);
+    for (int i = 0; i < Header_GetItemCount(header); ++i) {
+        HDITEM item = {}; item.mask = HDI_FORMAT;
+        Header_GetItem(header, i, &item);
+        item.fmt &= ~(HDF_SORTUP | HDF_SORTDOWN);
+        if (i == static_cast<int>(dwSortStatus & 0xffff))
+            item.fmt |= dwSortStatus & SORT_FLAG_ASCENDING ? HDF_SORTUP : HDF_SORTDOWN;
+        Header_SetItem(header, i, &item);
+    }
+    InvalidateRect(header, nullptr, FALSE);
 }
 
 BOOL TInstDlg::ListView_BeginLabelEdit(const HWND hWndList, LPARAM lParam)
@@ -378,106 +372,45 @@ BOOL TInstDlg::ListView_EndLabelEdit(const NMLVDISPINFO* pNmHdr)
 }
 
 #ifdef _USE_CUSTOMDRAW_
-BOOL TInstDlg::EvDrawItemListView(const DRAWITEMSTRUCT *lpDis)
+BOOL TInstDlg::EvDrawItemListView(const DRAWITEMSTRUCT* item)
 {
-	HWND						hWndHeader;
-	RECT						rc, rcfillrect;
-	HDC							hdc;
-	LVITEM						item;
-	//LVCOLUMN					column;
-	int							iColumnCount;
-	TCHAR						szStrPrintf[MAX_PATH];
-
-	//LPPCK_PATH_NODE				lpNodeToShow = NULL;
-	/////////////////Initialization of some variables//////////////////
-	//LPDRAWITEMSTRUCT lpDis = (LPDRAWITEMSTRUCT)lParam; 
-	//lpDis->CtlID;					Control ID
-	//lpDis->CtlType;				Control type£¬ODT_LISTVIEW;ODT_HEADER;ODT_TAB;
-	//lpDis->hDC;					Control HDC
-	//lpDis->hwndItem;				Control HWND
-	//lpDis->itemAction;			Action type? ? ?
-	//lpDis->itemData;				DATA, the string of the 0th subitem of listview
-	//lpDis->itemID;				How many rows of data does ListView have?
-	//lpDis->itemState;				Status, ODS_SELECTED (checked) ODS_FOCUS () ODS_CHECKED ()
-	//lpDis->rcItem;
-
-	//hWndListView = lpDis->hwndItem;
-	hWndHeader = ListView_GetHeader(lpDis->hwndItem);
-	rcfillrect = lpDis->rcItem;
-	hdc = lpDis->hDC;
-
-	/////////////Get the number of ListView Header/////////////////
-	iColumnCount = Header_GetItemCount(hWndHeader);////////////////This needs to be optimized
-
-	/////////////////////////////////////////////////////
-	if(lpDis->CtlType == ODT_LISTVIEW) {
-		//if(ctlID == IDC_LIST_ICON) {
-		//	Debug((WCHAR*)lpDis->itemData);
-		//}
-
-		item.mask = /* | LVIF_STATE |*/ /*LVIF_PARAM | */LVIF_IMAGE;
-		item.iItem = lpDis->itemID;
-		item.iSubItem = 0;
-		//item.stateMask = 0x000c;		// get all state flags
-		ListView_GetItem(lpDis->hwndItem, &item);
-
-		//lpNodeToShow = (LPPCK_PATH_NODE)item.lParam;
-
-		if(lpDis->itemState & ODS_SELECTED) {
-			//if( lpDis->hwndItem == GetFocus() )
-			redraw = R_SELECT;
-			//else
-			//	redraw=R_SEL_NOFOCUS;
-		} else
-			redraw = R_NORMAL;
-
-		rcfillrect.right++;
-		rcfillrect.bottom--;
-
-		SetBkMode(hdc, TRANSPARENT);
-
-		//rcfillrect.right-=20;
-		if(R_NORMAL == redraw)
-			FillRect(hdc, &rcfillrect, hBrushs[item.iItem & 1]);
-		else
-			FillRect(hdc, &rcfillrect, hBrushs[redraw]);
-
-		//rcfillrect.right+=20;
-		DrawIconEx(hdc, rcfillrect.left + 4, rcfillrect.top, hIconList[item.iImage], 16, 16, 0, 0, DI_NORMAL);
-
-		rcfillrect.left += 6;
-
-		item.cchTextMax = 256;
-		item.pszText = szStrPrintf;
-
-		for(item.iSubItem = 0; item.iSubItem < iColumnCount; item.iSubItem++) {
-
-			rcfillrect.right = rcfillrect.left + ListView_GetColumnWidth(lpDis->hwndItem, item.iSubItem);	//2.984
-
-			/*			column.mask = LVCF_WIDTH | LVCF_FMT;
-			ListView_GetColumn(lpDis->hwndItem, item.iSubItem, &column);
-			rcfillrect.right = rcfillrect.left + column.cx;	*/									//3.015
-
-			rc = rcfillrect;
-			rc.right -= 5;
-
-			//Correct position
-			//if(1 == lpDis->CtlID)
-			//{
-			if(0 == item.iSubItem)
-				rc.left += 16;
-			//}
-			//int count = SendMessage(lpDis->hwndItem, LVM_GETITEMTEXT, (WPARAM)lpDis->itemID, (LPARAM)(LV_ITEM *)&item);
-			//rcfillrect.right-=20;
-
-			DrawText(hdc, szStrPrintf, ::SendMessage(lpDis->hwndItem, LVM_GETITEMTEXT, (WPARAM)lpDis->itemID, (LPARAM)&item), &rc, DT_SINGLELINE | fmtTextAlign[item.iSubItem] | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
-			//rcfillrect.right+=20;
-			rcfillrect.left = rcfillrect.right;
-		}
-		return FALSE;
-	}
-	return FALSE;
+    if (item->CtlType != ODT_LISTVIEW || item->itemID == static_cast<UINT>(-1)) return FALSE;
+    const bool selected = (item->itemState & ODS_SELECTED) != 0;
+    RECT row = item->rcItem;
+    const COLORREF color = selected ? UiTheme::Selection :
+        (item->itemID & 1 ? UiTheme::Alternate : UiTheme::Panel);
+    HBRUSH brush = CreateSolidBrush(color);
+    FillRect(item->hDC, &row, brush);
+    DeleteObject(brush);
+    if (selected) {
+        RECT accent = row; accent.right = accent.left + m_ui.Scale(3);
+        HBRUSH highlight = CreateSolidBrush(UiTheme::Accent);
+        FillRect(item->hDC, &accent, highlight); DeleteObject(highlight);
+    }
+    const int offset = GetScrollPos(item->hwndItem, SB_HORZ);
+    LVITEMW entry = {}; entry.mask = LVIF_IMAGE; entry.iItem = item->itemID;
+    ListView_GetItem(item->hwndItem, &entry);
+    const int iconSize = m_ui.Scale(16);
+    DrawIconEx(item->hDC, -offset + m_ui.Scale(10), row.top + (row.bottom - row.top - iconSize) / 2,
+        hIconList[entry.iImage == IMGLIST_FOLDER ? 0 : 1], iconSize, iconSize, 0, nullptr, DI_NORMAL);
+    HGDIOBJ old = SelectObject(item->hDC, m_ui.Font());
+    SetBkMode(item->hDC, TRANSPARENT);
+    int left = -offset;
+    for (int column = 0; column < 6; ++column) {
+        const int width = ListView_GetColumnWidth(item->hwndItem, column);
+        RECT cell = { left + m_ui.Scale(column == 0 ? 34 : 10), row.top,
+            left + width - m_ui.Scale(10), row.bottom };
+        wchar_t text[1024] = {};
+        ListView_GetItemText(item->hwndItem, item->itemID, column, text, 1024);
+        SetTextColor(item->hDC, !selected && (column == 1 || column == 5) ? UiTheme::Muted : UiTheme::Text);
+        DrawTextW(item->hDC, text, -1, &cell, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS |
+            DT_NOPREFIX | (column >= 2 && column <= 4 ? DT_RIGHT : DT_LEFT));
+        left += width;
+    }
+    SelectObject(item->hDC, old);
+    return TRUE;
 }
+
 #endif
 void TInstDlg::InsertList(CONST HWND hWndList, CONST INT iIndex, CONST UINT uiMask, CONST INT iImage, CONST LPVOID lParam, CONST INT nColCount, ...)
 {
@@ -545,7 +478,10 @@ BOOL TInstDlg::InitListView(CONST HWND hWndListView, const LPTSTR *lpszText, con
 	}
 
 #ifdef _USE_CUSTOMDRAW_
-	hSmall = ImageList_Create(16, 16, ILC_COLOR32, 1, 0);
+	HDC listDc = ::GetDC(hWndListView);
+    const int rowHeight = MulDiv(28, GetDeviceCaps(listDc, LOGPIXELSY), 96);
+    ::ReleaseDC(hWndListView, listDc);
+    hSmall = ImageList_Create(16, rowHeight, ILC_COLOR32, 1, 0);
 
 #else
 	hSmall = ImageList_Create(16, 16, ILC_COLOR32, 1, 2);

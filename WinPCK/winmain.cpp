@@ -70,14 +70,14 @@ BOOL TInstDlg::EvCreate(LPARAM lParam)
 	//GetWindowRect(&rect);
 	//int		xsize = rect.right - rect.left, ysize = rect.bottom - rect.top;
 
-	int		xsize = min(cx, 1320), ysize = min(cy, 860);
+	int		xsize = min(cx, 1440), ysize = min(cy, 900);
 
 	::SetClassLongPtr(hWnd, GCLP_HICON,
 		(LONG_PTR)::LoadIcon(TApp::GetInstance(), (LPCTSTR)IDI_ICON_APP));
 	//MoveWindow((cx - xsize) / 2, (cy - ysize) / 2, xsize, ysize, TRUE);
 
 	//Interface and data initialization
-	SetWindowTextA(THIS_MAIN_CAPTION);
+	SetWindowTextW(TEXT(THIS_MAIN_CAPTION) L" - Explorador de arquivos PCK");
 	//Initialization data
 	initParams();
 
@@ -143,6 +143,7 @@ BOOL TInstDlg::EvTimer(WPARAM timerID, TIMERPROC proc)
 {
 	switch(timerID) {
 	case ModernUi::RefreshTimer:
+        if (!pck_IsValidPck() && m_browserRoot && !pck_isThreadWorking()) ResetBrowser();
 		m_ui.Update(pck_IsValidPck() != FALSE, pck_isThreadWorking() != FALSE);
 		break;
 	case WM_TIMER_PROGRESS_100:
@@ -160,6 +161,18 @@ BOOL TInstDlg::EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl)
 	switch(wID) {
     case IDC_UI_OPEN:
         if (!pck_isThreadWorking()) OpenPckFile();
+        break;
+    case ID_UI_BACK: NavigateHistory(-1); break;
+    case ID_UI_FORWARD: NavigateHistory(1); break;
+    case ID_UI_UP: NavigateUp(); break;
+    case ID_UI_TOGGLE_SIDEBAR: m_ui.ToggleSidebar(); break;
+    case ID_UI_DARK_MODE:
+        if (!m_ui.ToggleDarkMode())
+            SetStatusBarInfo(L"Tema aplicado; n\u00e3o foi poss\u00edvel salvar a prefer\u00eancia na pasta do programa.");
+        break;
+    case ID_UI_BREADCRUMB: NavigatePath(m_ui.BreadcrumbTarget()); break;
+    case ID_UI_HELP:
+        MessageBoxW(L"Ctrl+O: abrir arquivo\nCtrl+F: busca r\u00e1pida\nEnter: pesquisar\nEsc: limpar busca\nAlt+Esquerda/Direita: voltar/avan\u00e7ar\nAlt+Cima: subir n\u00edvel\nCtrl+B: mostrar/ocultar pastas", L"Atalhos do WinPCK");
         break;
     case ID_UI_SEARCH_FOCUS:
         if (::IsWindowEnabled(m_ui.Search())) {
@@ -272,12 +285,12 @@ BOOL TInstDlg::EvCommand(WORD wNotifyCode, WORD wID, LPARAM hwndCtl)
 
 BOOL TInstDlg::EvNotify(UINT ctlID, NMHDR *pNmHdr)
 {
+    if (ctlID == IDC_UI_TREE) return BrowserTreeNotify(pNmHdr);
 	if (ctlID == IDC_TOOLBAR && pNmHdr->code == NM_CUSTOMDRAW)
 		return (BOOL)m_ui.DrawToolbar((NMCUSTOMDRAW*)pNmHdr);
 	switch(ctlID) {
 	case IDC_LIST:
-		EvNotifyListView(pNmHdr);
-		break;
+		return EvNotifyListView(pNmHdr);
 	}
 	return FALSE;
 }
@@ -396,6 +409,8 @@ BOOL TInstDlg::IsValidWndAndGetPath(wchar_t * szPath, BOOL isGetPath)
 ////////////////////////////////////////////DrawItem////////////////////////////////////////////////
 BOOL TInstDlg::EvMeasureItem(UINT ctlID, MEASUREITEMSTRUCT *lpMis)
 {
+    if (m_ui.MeasureMenu(lpMis)) return TRUE;
+    if (ctlID == IDC_LIST && lpMis->CtlType == ODT_LISTVIEW) { lpMis->itemHeight = m_ui.Scale(28); return TRUE; }
 	switch(ctlID) {
 	case IDC_LIST:
 
@@ -412,7 +427,7 @@ BOOL TInstDlg::EvMeasureItem(UINT ctlID, MEASUREITEMSTRUCT *lpMis)
 
 BOOL TInstDlg::EvDrawItem(UINT ctlID, DRAWITEMSTRUCT *lpDis)
 {
-	if (m_ui.DrawButton(lpDis)) return TRUE;
+	if (m_ui.DrawMenu(lpDis) || m_ui.DrawButton(lpDis)) return TRUE;
 	switch(ctlID) {
 	case IDC_LIST:
 
@@ -501,18 +516,28 @@ BOOL TInstDlg::PreProcMsg(MSG* msg)
 BOOL TInstDlg::EvGetMinMaxInfo(MINMAXINFO* info)
 {
     info->ptMinTrackSize.x = m_ui.Scale(900);
-    info->ptMinTrackSize.y = m_ui.Scale(680);
+    info->ptMinTrackSize.y = m_ui.Scale(740);
     return TRUE;
 }
 
 BOOL TInstDlg::EventCtlColor(UINT message, HDC dc, HWND control, HBRUSH* result)
 {
-    if (message == WM_CTLCOLORDLG || message == WM_CTLCOLORSTATIC) {
-        ::SetBkColor(dc, RGB(247, 250, 254));
-        ::SetTextColor(dc, RGB(30, 45, 66));
-        ::SetDCBrushColor(dc, RGB(247, 250, 254));
-        *result = (HBRUSH)::GetStockObject(DC_BRUSH);
+    if (m_ui.ColorControl(message, dc, control, result)) return TRUE;
+    return TDlg::EventCtlColor(message, dc, control, result);
+}
+
+BOOL TInstDlg::EvPaint()
+{
+    m_ui.PaintHost();
+    return TRUE;
+}
+
+BOOL TInstDlg::EventUser(UINT message, WPARAM wp, LPARAM lp)
+{
+    if (message == UiOpenMessage && lp) {
+        auto request = reinterpret_cast<UiOpenRequest*>(lp);
+        request->result = OpenPckFile(request->filename.c_str(), request->reopen);
         return TRUE;
     }
-    return TDlg::EventCtlColor(message, dc, control, result);
+    return TDlg::EventUser(message, wp, lp);
 }

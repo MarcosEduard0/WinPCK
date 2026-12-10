@@ -13,6 +13,7 @@
 #include "resource.h"
 //#include "globals.h"
 #include "winmain.h"
+#include "BrowserText.h"
 
 
 void TInstDlg::SetStatusBarText(int	iPart, LPCSTR	lpszText)
@@ -35,16 +36,15 @@ void TInstDlg::SetStatusBarTitle(LPCWSTR lpszText)
 
 void TInstDlg::SetStatusBarFileSize(uint64_t size)
 {
-	wchar_t	szString[64];
-	swprintf_s(szString, 64, GetLoadStrW(IDS_STRING_OPENFILESIZE), size);
-	SetStatusBarText(1, szString);
+    std::wstring text = L"Total: " + BrowserText::Number(size) + L" B";
+    if (size >= 1024) text += L" (" + BrowserText::Size(size) + L")";
+    SetStatusBarText(1, text.c_str());
 }
 
 void TInstDlg::SetStatusBarFileCount(uint32_t size)
 {
-	wchar_t	szString[64];
-	swprintf_s(szString, 64, GetLoadStrW(IDS_STRING_OPENFILECOUNT), size);
-	SetStatusBarText(2, szString);
+    const std::wstring text = L"Itens: " + BrowserText::Number(size);
+    SetStatusBarText(2, text.c_str());
 }
 
 void TInstDlg::ClearStatusBarProgress()

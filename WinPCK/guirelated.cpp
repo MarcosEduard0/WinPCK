@@ -311,8 +311,7 @@ void TInstDlg::EnbaleButtons(int ctlExceptID, BOOL bEnbale)
 		pctlIDs++;
 	}
 
-	hMenu = ::LoadMenu(TApp::GetInstance(), (LPCTSTR)IDR_MENU_RCLICK);
-	hSubMenu = ::GetSubMenu(hMenu, 0);
+	hSubMenu = m_ui.ContextMenu();
 
 	pctlIDs = ctlRMenuIDs;
 
