@@ -180,15 +180,29 @@ namespace {
             polygon(lower, 3, &green);
             break;
         }
-        case ID_MENU_SEARCH: {
-            LinearGradientBrush glass(Point(3, 3), Point(21, 21), Color(230, 255, 255, 255), color(193, 229, 255));
-            Pen rim(color(16, 128, 219), 2.7f), handle(color(9, 108, 200), 4.0f);
-            handle.SetEndCap(LineCapRound);
-            graphics.DrawLine(&handle, 21, 21, 29, 29);
-            graphics.FillEllipse(&glass, 3, 3, 20, 20);
-            graphics.DrawEllipse(&rim, 3, 3, 20, 20);
-            Pen reflection(Color(220, 255, 255, 255), 1.5f);
-            graphics.DrawArc(&reflection, 6, 6, 14, 14, 200, 105);
+        case ID_UI_DARK_MODE: {
+            if (UiTheme::Dark) {
+                Pen rays(color(235, 162, 29), 2.2f);
+                rays.SetStartCap(LineCapRound);
+                rays.SetEndCap(LineCapRound);
+                const PointF starts[] = { {16, 2}, {26, 6}, {30, 16}, {26, 26},
+                    {16, 30}, {6, 26}, {2, 16}, {6, 6} };
+                const PointF ends[] = { {16, 5}, {24, 8}, {27, 16}, {24, 24},
+                    {16, 27}, {8, 24}, {5, 16}, {8, 8} };
+                for (int i = 0; i < 8; ++i) graphics.DrawLine(&rays, starts[i], ends[i]);
+                graphics.FillEllipse(&gold, 8, 8, 16, 16);
+                graphics.DrawEllipse(&goldEdge, 8, 8, 16, 16);
+            } else {
+                GraphicsPath moon;
+                moon.AddBezier(PointF(24, 4), PointF(9, -1), PointF(0, 13), PointF(8, 25));
+                moon.AddBezier(PointF(8, 25), PointF(18, 34), PointF(31, 23), PointF(28, 17));
+                moon.AddBezier(PointF(28, 17), PointF(18, 23), PointF(12, 12), PointF(24, 4));
+                moon.CloseFigure();
+                graphics.FillPath(&azure, &moon);
+                graphics.DrawPath(&blueEdge, &moon);
+                graphics.FillEllipse(&gold, 26, 3, 4, 4);
+                graphics.FillEllipse(&gold, 20, 10, 3, 3);
+            }
             break;
         }
         case ID_MENU_COMPRESS_OPT: {
@@ -409,6 +423,8 @@ void ModernUi::Initialize(HWND window) {
 
     // Text and padding changes recalculate the native button height.
     SendMessageW(toolbar, TB_SETBUTTONSIZE, 0, MAKELPARAM(Scale(98), Scale(100)));
+    const LRESULT searchIndex = SendMessageW(toolbar, TB_COMMANDTOINDEX, ID_MENU_SEARCH, 0);
+    if (searchIndex >= 0) SendMessageW(toolbar, TB_SETCMDID, searchIndex, ID_UI_DARK_MODE);
     SetToolbarCaptions();
     initialized = true;
     const std::wstring settings = ThemeSettingsPath();
@@ -427,7 +443,8 @@ void ModernUi::SetToolbarCaptions() {
         {ID_MENU_OPEN, L"Abrir arquivo", 108}, {ID_MENU_NEW, L"Novo", 78}, {ID_MENU_CLOSE, L"Fechar", 78},
         {ID_MENU_UNPACK_SELECTED, L"Extrair selecionado", 124}, {ID_MENU_UNPACK_ALL, L"Extrair tudo", 110},
         {ID_MENU_ADD, L"Adicionar arquivos", 112}, {ID_MENU_REBUILD, L"Organizar e reconstruir", 136},
-        {ID_MENU_INFO, L"Informa\u00e7\u00f5es", 110}, {ID_MENU_SEARCH, L"Localizar", 92},
+        {ID_MENU_INFO, L"Informa\u00e7\u00f5es", 110},
+        {ID_UI_DARK_MODE, UiTheme::Dark ? L"Tema claro" : L"Tema escuro", 92},
         {ID_MENU_COMPRESS_OPT, L"Op\u00e7\u00f5es de compress\u00e3o", 132}, {ID_MENU_ABOUT, L"Sobre", 78},
         {ID_MENU_EXIT, L"Sair", 72}
     };
@@ -800,6 +817,8 @@ void ModernUi::ApplyTheme(bool dark) {
     ListView_SetBkColor(list, UiTheme::Panel);
     ListView_SetTextBkColor(list, UiTheme::Panel);
     ListView_SetTextColor(list, UiTheme::Text);
+    SetToolbarCaptions();
+    SendMessageW(toolbar, TB_ENABLEBUTTON, ID_UI_DARK_MODE, MAKELONG(TRUE, 0));
     CheckMenuItem(GetMenu(parent), ID_UI_DARK_MODE, MF_BYCOMMAND | (dark ? MF_CHECKED : MF_UNCHECKED));
     DrawMenuBar(parent);
     RedrawWindow(parent, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);

@@ -25,14 +25,16 @@ using namespace std;
 #define _USE_CUSTOMDRAW_
 
 #define	THIS_NAME			"WinPCK "
-#define	THIS_DESC			L"Perfect World series game PCK file package comprehensive viewer" 
-#define	THIS_AUTHOR			L"Programming: stsm/liqf/Li Qiufeng\r\n" \
+#define	THIS_DESC			L"Explorador de arquivos PCK do Perfect World"
+#define	THIS_AUTHOR			L"Autor original: stsm/liqf/Li Qiufeng\r\n" \
 							"E-Mail: stsm85@126.com "
-#define THIS_UESDLIB        L"This software is open source \n\n" \
-							"Updated by Haly \n\n" \
-							"updated source code address : https://github.com/halysondev/WinPCK\r\n\r\n" \
-							"stsm source code address\r\nhttps://github.com/stsm85\r\n\r\n" \
-                            "Use open source libraries\r\n" \
+#define THIS_UESDLIB        L"Software de c\u00f3digo aberto.\r\n\r\n" \
+                            L"Atualiza\u00e7\u00e3o desta vers\u00e3o: Marcos Eduardo\r\n" \
+                            L"GitHub: https://github.com/MarcosEduard0\r\n\r\n" \
+                            L"Vers\u00e3o anterior: Haly\r\n" \
+                            L"https://github.com/halysondev/WinPCK\r\n\r\n" \
+                            L"Projeto original: stsm\r\nhttps://github.com/stsm85\r\n\r\n" \
+                            L"Bibliotecas de c\u00f3digo aberto\r\n" \
                             "VC LTL(Copyright (C) Chuyu-Team)\r\n" \
                             "libdeflate(Copyright (C) 2016 Eric Biggers)\r\n" \
                             "zlib(Copyright (C) 1995-2011 Mark Adler)\r\n" \

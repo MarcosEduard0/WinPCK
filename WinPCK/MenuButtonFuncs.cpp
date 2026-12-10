@@ -187,7 +187,7 @@ void TInstDlg::MenuAbout()
 		THIS_AUTHOR
 		"\r\n\r\n"
 		THIS_UESDLIB,
-		L"About "
+		L"Sobre o "
 		THIS_NAME,
 		MB_OK | MB_ICONASTERISK);
 }

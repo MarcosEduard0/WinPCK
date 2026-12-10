@@ -9,6 +9,8 @@ operações existentes do WinPCK e da DLL.
   `WinPCK.ui.ini`, junto ao executável. A pasta precisa permitir gravação para
   guardar a escolha; se não permitir, a mudança vale para a sessão e o rodapé avisa.
 - O tema escuro usa título nativo, menus e painéis em tons de grafite.
+- O botão de tema na barra de ações mostra a próxima opção: lua e “Tema escuro”
+  no modo claro; sol e “Tema claro” no modo escuro. Funciona também sem pacote aberto.
 - Barra de ações com ícones vetoriais coloridos, textos em português e quebra em duas linhas.
 - Fundo uniforme na barra; somente a ação principal e o botão sob o mouse têm destaque.
 - Painel inicial com botão para abrir e suporte ao arrastar e soltar existente.

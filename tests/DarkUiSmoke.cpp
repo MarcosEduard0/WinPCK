@@ -94,8 +94,20 @@ namespace {
             Check(wcsstr(crumb, L"element_client.cfg") != nullptr, "selection_updates_breadcrumb");
             const COLORREF originalBackground = ListView_GetBkColor(list);
             const UINT originalThemeCheck = GetMenuState(GetMenu(mainWindow), ID_UI_DARK_MODE, MF_BYCOMMAND) & MF_CHECKED;
-            SendMessageW(mainWindow, WM_COMMAND, ID_UI_DARK_MODE, 0);
+            HWND toolbar = GetDlgItem(mainWindow, IDC_TOOLBAR);
+            RECT themeButton = {};
+            Check(SendMessageW(toolbar, TB_COMMANDTOINDEX, ID_MENU_SEARCH, 0) == -1 &&
+                SendMessageW(toolbar, TB_GETRECT, ID_UI_DARK_MODE, reinterpret_cast<LPARAM>(&themeButton)),
+                "toolbar_theme_replaces_find");
+            const LPARAM click = MAKELPARAM((themeButton.left + themeButton.right) / 2,
+                (themeButton.top + themeButton.bottom) / 2);
+            SendMessageW(toolbar, WM_LBUTTONDOWN, MK_LBUTTON, click);
+            SendMessageW(toolbar, WM_LBUTTONUP, 0, click);
             Check(ListView_GetBkColor(list) != originalBackground, "theme_switch_changes_palette");
+            wchar_t themeCaption[64] = {};
+            SendMessageW(toolbar, TB_GETBUTTONTEXTW, ID_UI_DARK_MODE, reinterpret_cast<LPARAM>(themeCaption));
+            Check(wcscmp(themeCaption, originalThemeCheck ? L"Tema escuro" : L"Tema claro") == 0,
+                "toolbar_caption_shows_next_theme");
             Check((GetMenuState(GetMenu(mainWindow), ID_UI_DARK_MODE, MF_BYCOMMAND) & MF_CHECKED) != originalThemeCheck,
                 "theme_menu_reflects_selection");
             Check(TreeView_GetBkColor(GetDlgItem(mainWindow, IDC_UI_TREE)) == ListView_GetBkColor(list),
