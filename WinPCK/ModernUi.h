@@ -6,8 +6,6 @@
 #include <memory>
 #include "UiTheme.h"
 
-namespace Gdiplus { class Bitmap; }
-
 // Presentation only: archive operations remain in TInstDlg and pckdll.
 class ModernUi
 {
@@ -41,7 +39,7 @@ public:
 private:
     HWND parent = nullptr, toolbar = nullptr, search = nullptr;
     HWND brand = nullptr, subtitle = nullptr, fileTitle = nullptr;
-    HWND empty = nullptr, openButton = nullptr;
+    HWND empty = nullptr, openButton = nullptr, packButton = nullptr, treeEmpty = nullptr;
     HWND tree = nullptr, treeTitle = nullptr, badge = nullptr, breadcrumb = nullptr;
     HWND backButton = nullptr, forwardButton = nullptr, upButton = nullptr, sidebarButton = nullptr;
     HWND searchLabel = nullptr, searchButton = nullptr;
@@ -58,8 +56,6 @@ private:
     HFONT font = nullptr, bold = nullptr, heading = nullptr;
     HFONT menuFont = nullptr;
     ULONG_PTR graphicsToken = 0;
-    Gdiplus::Bitmap* illustration = nullptr;
-    RECT illustrationBounds = { 0, 0, 1, 1 };
     int dpi = 96;
     bool initialized = false, archiveOpen = false, working = false;
     bool stateKnown = false;
@@ -73,7 +69,7 @@ private:
     static LRESULT CALLBACK HeaderProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     static LRESULT CALLBACK StatusProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     static LRESULT CALLBACK BreadcrumbProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
-    void LoadIllustration();
+    static LRESULT CALLBACK SearchProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     struct EmptyLayout {
         int imageWidth, imageHeight, imageTop, titleTop, titleHeight;
         int descriptionTop, descriptionHeight, buttonTop, buttonHeight, hintTop, hintHeight;

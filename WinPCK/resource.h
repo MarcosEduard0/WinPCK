@@ -153,6 +153,7 @@
 #define IDC_UI_BADGE 1108
 #define IDC_UI_BREADCRUMB 1109
 #define IDC_UI_SEARCH_LABEL 1110
+#define IDC_UI_TREE_EMPTY 1111
 
 #define ID_MENU_COMPRESS_OPT            40000
 #define ID_MENU_OPEN                    40001
@@ -213,7 +214,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        206
 #define _APS_NEXT_COMMAND_VALUE         40110
-#define _APS_NEXT_CONTROL_VALUE         1111
+#define _APS_NEXT_CONTROL_VALUE         1112
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

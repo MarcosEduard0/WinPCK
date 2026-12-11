@@ -27,6 +27,11 @@ namespace {
         if (!condition) failed = true;
     }
 
+    bool Shown(int id) {
+        // The runner starts its own window hidden; inspect each child's visibility.
+        return (GetWindowLongPtrW(GetDlgItem(mainWindow, id), GWL_STYLE) & WS_VISIBLE) != 0;
+    }
+
     void CALLBACK Tick(HWND, UINT, UINT_PTR timer, DWORD) {
         if (!mainWindow) EnumWindows(FindMain, 0);
         HWND list = mainWindow ? GetDlgItem(mainWindow, IDC_LIST) : nullptr;
@@ -96,9 +101,21 @@ namespace {
             const UINT originalThemeCheck = GetMenuState(GetMenu(mainWindow), ID_UI_DARK_MODE, MF_BYCOMMAND) & MF_CHECKED;
             HWND toolbar = GetDlgItem(mainWindow, IDC_TOOLBAR);
             RECT themeButton = {};
-            Check(SendMessageW(toolbar, TB_COMMANDTOINDEX, ID_MENU_SEARCH, 0) == -1 &&
+            Check(SendMessageW(toolbar, TB_COMMANDTOINDEX, ID_MENU_SEARCH, 0) >= 0 &&
                 SendMessageW(toolbar, TB_GETRECT, ID_UI_DARK_MODE, reinterpret_cast<LPARAM>(&themeButton)),
-                "toolbar_theme_replaces_find");
+                "toolbar_has_find_and_theme");
+            const UINT expected[] = { ID_MENU_OPEN, ID_MENU_NEW, ID_MENU_CLOSE, 0,
+                ID_MENU_UNPACK_SELECTED, ID_MENU_UNPACK_ALL, ID_MENU_ADD, ID_MENU_REBUILD, 0,
+                ID_MENU_INFO, ID_MENU_SEARCH, ID_MENU_COMPRESS_OPT, 0,
+                ID_UI_DARK_MODE, ID_MENU_ABOUT, ID_MENU_EXIT };
+            bool ordered = SendMessageW(toolbar, TB_BUTTONCOUNT, 0, 0) == _countof(expected);
+            for (int i = 0; i < _countof(expected); ++i) {
+                TBBUTTON button = {};
+                SendMessageW(toolbar, TB_GETBUTTON, i, reinterpret_cast<LPARAM>(&button));
+                ordered = ordered && button.idCommand == expected[i] &&
+                    (expected[i] != 0 || (button.fsStyle & BTNS_SEP));
+            }
+            Check(ordered, "toolbar_command_order_and_three_separators");
             const LPARAM click = MAKELPARAM((themeButton.left + themeButton.right) / 2,
                 (themeButton.top + themeButton.bottom) / 2);
             SendMessageW(toolbar, WM_LBUTTONDOWN, MK_LBUTTON, click);
@@ -118,6 +135,17 @@ namespace {
                 GetWindowTextLengthW(edit) > 0 && wcscmp(crumb, afterTheme) == 0, "theme_preserves_search_selection_and_path");
             SendMessageW(mainWindow, WM_COMMAND, ID_UI_DARK_MODE, 0);
             Check(ListView_GetBkColor(list) == originalBackground, "theme_switch_restores_palette");
+            SendMessageW(mainWindow, WM_COMMAND, ID_MENU_CLOSE, 0);
+            Check(ListView_GetItemCount(list) == 0 && TreeView_GetCount(GetDlgItem(mainWindow, IDC_UI_TREE)) == 0,
+                "close_clears_table_and_tree");
+            Check(Shown(IDC_UI_OPEN) && Shown(ID_MENU_NEW) && Shown(IDC_UI_TREE_EMPTY),
+                "empty_state_has_both_actions_and_tree_hint");
+            wchar_t emptyTitle[128] = {};
+            SendDlgItemMessageW(mainWindow, IDC_STATUS, SB_GETTEXTW, 0, reinterpret_cast<LPARAM>(emptyTitle));
+            Check(wcscmp(emptyTitle, L"Nenhum arquivo aberto") == 0, "empty_status_names_no_open_file");
+            SendMessageW(mainWindow, WM_COMMAND, ID_UI_TOGGLE_SIDEBAR, 0);
+            Check(!Shown(IDC_UI_TREE_EMPTY), "collapsed_sidebar_hides_empty_hint");
+            SendMessageW(mainWindow, WM_COMMAND, ID_UI_TOGGLE_SIDEBAR, 0);
             if (report) { fprintf(report, "%s\n", failed ? "RESULT FAIL" : "RESULT PASS"); fclose(report); report = nullptr; }
             KillTimer(nullptr, timer);
         }

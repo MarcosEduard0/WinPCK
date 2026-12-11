@@ -363,8 +363,8 @@ IDR_MENU_MAIN MENU
 BEGIN
     POPUP "Arquivo"
     BEGIN
-        MENUITEM "Abrir...\tCtrl+O",                        ID_MENU_OPEN
-        MENUITEM "Novo...\tCtrl+N",                         ID_MENU_NEW
+        MENUITEM "Abrir PCK...\tCtrl+O",                        ID_MENU_OPEN
+        MENUITEM "Compactar pasta...\tCtrl+N",                         ID_MENU_NEW
         MENUITEM "Fechar\tCtrl+W",                       ID_MENU_CLOSE
         MENUITEM SEPARATOR
         MENUITEM "Sair",                        ID_MENU_EXIT
