@@ -96,6 +96,7 @@ public:
 	void	StringArrayReset();
 	void	StringArrayAppend(LPCWSTR lpszFilePath);
 	BOOL	UpdatePckFileSubmit(LPCWSTR szPckFile, LPCENTRY lpFileEntry);
+	BOOL	CreatePckFile(LPCWSTR source, LPCWSTR destination, int version, int level);
 
 #pragma endregion
 

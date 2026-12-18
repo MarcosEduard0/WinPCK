@@ -514,19 +514,9 @@ WINPCK_API PCKRTN	do_AddFileToPckFile(LPCWSTR lpszFilePathSrc, LPCWSTR szPckFile
 //Create new pck file
 WINPCK_API PCKRTN	do_CreatePckFile(LPCWSTR lpszFilePathSrc, LPCWSTR szPckFile, int _versionId, int level)
 {
-
-	BOOL rtn = FALSE;
-
-	this_handle.SetPckVersion(_versionId);
-	this_handle.StringArrayReset();
-	this_handle.StringArrayAppend(lpszFilePathSrc);
-
-	this_handle.setCompressLevel(level);
-
-	rtn = this_handle.UpdatePckFileSubmit(szPckFile, NULL);
-
-	this_handle.New();
-
+	if (checkIfWorking())
+		return WINPCK_WORKING;
+	BOOL rtn = this_handle.CreatePckFile(lpszFilePathSrc, szPckFile, _versionId, level);
 	return rtn ? WINPCK_OK : WINPCK_ERROR;
 }
 

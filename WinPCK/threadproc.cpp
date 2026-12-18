@@ -398,27 +398,26 @@ VOID TInstDlg::CreateNewPckFile(VOID	*pParam)
 {
 	TInstDlg	*pThis = (TInstDlg*)pParam;
 
-	BOOL		isNotOpenedPck = !pck_IsValidPck();
 	TCHAR		szFilenameToSave[MAX_PATH];
+	TCHAR		sourcePath[MAX_PATH];
+	wcscpy_s(sourcePath, pThis->m_CurrentPath);
 
 	TCHAR		szPrintf[64];
 
 	CStopWatch	timer;
 
 	//Select directory
-	if (!OpenFilesVistaUp(pThis->hWnd, pThis->m_CurrentPath))
+	if (!OpenFilesVistaUp(pThis->hWnd, sourcePath))
 		return;
 
-	GetPckFileNameBySource(szFilenameToSave, pThis->m_CurrentPath, TRUE);
+	GetPckFileNameBySource(szFilenameToSave, sourcePath, TRUE);
 
 	//Select the saved file name
 	int nSelectFilter = SaveFile(pThis->hWnd, szFilenameToSave, TEXT("pck"), pThis->BuildSaveDlgFilterString());
 	if (0 > nSelectFilter)
 		return;
 
-	//Set the version of the target pck
-	if (WINPCK_OK != pck_setVersion(nSelectFilter))
-		return;
+	wcscpy_s(pThis->m_CurrentPath, sourcePath);
 
 	//start the timer
 	timer.start();
@@ -433,10 +432,7 @@ VOID TInstDlg::CreateNewPckFile(VOID	*pParam)
 
 	pThis->SetTimer(WM_TIMER_PROGRESS_100, TIMER_PROGRESS, NULL);
 
-	pck_StringArrayReset();
-	pck_StringArrayAppend(pThis->m_CurrentPath);
-
-	if (WINPCK_OK == pck_UpdatePckFileSubmit(szFilenameToSave, pThis->m_currentNodeOnShow)) {
+	if (WINPCK_OK == do_CreatePckFile(sourcePath, szFilenameToSave, nSelectFilter, pck_getCompressLevel())) {
 
 		//End of timer
 		timer.stop();
@@ -457,9 +453,6 @@ VOID TInstDlg::CreateNewPckFile(VOID	*pParam)
 	}
 
 	pThis->EnbaleButtons(ID_MENU_NEW, TRUE);
-
-	if (isNotOpenedPck)
-		pck_close();
 
 	pThis->KillTimer(WM_TIMER_PROGRESS_100);
 	pThis->RefreshProgress();

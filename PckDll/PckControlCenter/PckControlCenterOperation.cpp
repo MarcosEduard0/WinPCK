@@ -216,6 +216,42 @@ void CPckControlCenter::StringArrayAppend(LPCWSTR lpszFilePath)
 
 #pragma region Create/update pck file
 
+BOOL CPckControlCenter::CreatePckFile(LPCWSTR source, LPCWSTR destination, int version, int level)
+{
+	if (!source || !*source || !destination || !*destination ||
+		GetFileAttributesW(source) == INVALID_FILE_ATTRIBUTES || isThreadWorking())
+		return FALSE;
+
+	// Do not overwrite the archive still used by the browser, including hard links.
+	if (IsValidPck()) {
+		const DWORD sharing = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+		HANDLE original = CreateFileW(m_lpClassPck->GetPckFilename(), FILE_READ_ATTRIBUTES, sharing, NULL, OPEN_EXISTING, 0, NULL);
+		HANDLE target = CreateFileW(destination, FILE_READ_ATTRIBUTES, sharing, NULL, OPEN_EXISTING, 0, NULL);
+		BY_HANDLE_FILE_INFORMATION a = {}, b = {};
+		const bool same = original != INVALID_HANDLE_VALUE && target != INVALID_HANDLE_VALUE &&
+			GetFileInformationByHandle(original, &a) && GetFileInformationByHandle(target, &b) &&
+			a.dwVolumeSerialNumber == b.dwVolumeSerialNumber && a.nFileIndexHigh == b.nFileIndexHigh && a.nFileIndexLow == b.nFileIndexLow;
+		if (original != INVALID_HANDLE_VALUE) CloseHandle(original);
+		if (target != INVALID_HANDLE_VALUE) CloseHandle(target);
+		if (same) return FALSE;
+	}
+
+	// Share operation settings/progress with the UI, but keep a separate archive,
+	// index and file list. m_lpClassPck and every browser node remain intact.
+	struct RestoreSettings {
+		PCK_RUNTIME_PARAMS& params;
+		uint32_t level;
+		~RestoreSettings() { params.dwCompressLevel = level; params.cVarParams.bThreadRunning = FALSE; }
+	} restore{ cParams, cParams.dwCompressLevel };
+	Reset();
+	cParams.dwCompressLevel = level;
+	cParams.cVarParams.bThreadRunning = TRUE;
+	CPckClass creator(&cParams);
+	if (!creator.SetSavePckVersion(version)) return FALSE;
+	return creator.UpdatePckFile(destination, std::vector<std::wstring>{ source }, NULL) &&
+		cParams.cVarParams.dwFinalFileCount != 0 && isLastOptSuccess();
+}
+
 BOOL CPckControlCenter::UpdatePckFileSubmit(LPCWSTR szPckFile, LPCENTRY lpFileEntry)
 {
 	if (NULL == m_lpClassPck)

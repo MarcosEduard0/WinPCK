@@ -129,7 +129,7 @@ WINPCK_API void			pck_StringArrayAppend(LPCWSTR  lpszFilePath);
 WINPCK_API PCKRTN		pck_UpdatePckFileSubmit(LPCWSTR  szPckFile, LPCENTRY lpFileEntry);
 //Add files to pck
 WINPCK_API PCKRTN		do_AddFileToPckFile(LPCWSTR  lpszFilePathSrc, LPCWSTR  szDstPckFile, LPCWSTR  lpszPathInPckToAdd, int level = 9);
-//Create new pck file
+//Create independently; preserves the opened archive, nodes and compression settings.
 WINPCK_API PCKRTN		do_CreatePckFile(LPCWSTR  lpszFilePathSrc, LPCWSTR  szDstPckFile, int _versionId = 0, int level = 9);
 
 //Delete a node and apply changes via commit

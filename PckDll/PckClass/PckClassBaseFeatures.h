@@ -22,6 +22,7 @@ public:
 
 	//File size
 	uint64_t	GetPckSize();
+	LPCWSTR GetPckFilename() const { return m_PckAllInfo.szFilename; }
 
 	//Get the number of files
 	uint32_t	GetPckFileCount();
